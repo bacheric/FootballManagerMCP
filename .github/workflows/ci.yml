@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, maintained]
   pull_request:
 
 # Building and testing only reads the code.

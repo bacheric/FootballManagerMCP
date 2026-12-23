@@ -5,6 +5,9 @@ tactics, matches, opponents, scouting, inbox, the whole player database) and can
 set up a tactic, send a scout, shortlist a player, run a player search. It works with any AI client that supports the
 [Model Context Protocol](https://modelcontextprotocol.io) (Claude Code, Claude Desktop, Codex and others).
 
+This fork's default branch, `maintained`, includes the six [Football Manager skills](skills/README.md) and fixes
+verified on PC Game Pass. See [fork maintenance](MAINTENANCE.md) for update and testing notes.
+
 Things you can ask once it's set up:
 
 - "How is my tactic working with this squad? Who's playing out of position?"
@@ -97,8 +100,7 @@ Everything runs on your PC. Nothing is sent anywhere, except what your AI client
 Names and labels come in the game's display language. Settings and roles also come as the game's English keys
 (`CentreForward`, `MuchHigherTempo`), which is what `set_tactic` takes.
 
-The repo also has a **skill** for Claude, `skills/fm-tactical-analysis`, which walks the model through a full tactical
-review and a match plan with these tools (see [step 8](#8-optional-install-the-tactical-analysis-skill)).
+The repository includes [skills for match preparation, post-match analysis, squad and player reviews, and recruitment](skills/README.md).
 
 ## Safety
 
@@ -135,8 +137,8 @@ review and a match plan with these tools (see [step 8](#8-optional-install-the-t
 
 ## Requirements
 
-- **Windows 10 or 11**, with **Football Manager 27 on Steam**. Built and tested on game version 27.0.0.2493426; on
-  27.0.1.2494769 the plugin loads and the tools read the game, while changes haven't been tried yet.
+- **Windows 10 or 11**, with **Football Manager 27** and a working BepInEx installation. The setup examples use Steam.
+  The maintained fork's finance and currency fixes were verified on PC Game Pass with FM 27.2.1.
 - **[BepInEx 6](https://builds.bepinex.dev/projects/bepinex_be), IL2CPP build.** Tested with 6.0.0-be.791; the setup
   below links that build.
 - **[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).** It builds the plugin and runs the API and the
@@ -159,6 +161,9 @@ The commands are for PowerShell. The examples assume the default Steam folder,
 `C:\Program Files (x86)\Steam\steamapps\common\Football Manager 27`. To find yours: in Steam, right-click
 Football Manager 27 > **Manage** > **Browse local files**.
 
+For an existing PC Game Pass setup with working BepInEx, start at step 3. In step 4, pass `-p:FM27Dir` with the
+directory that contains both `fm.exe` and `BepInEx`. If Xbox opens a parent folder, check its `Content` directory.
+
 ### 1. Install BepInEx into the game
 
 1. Close Football Manager.
@@ -171,7 +176,7 @@ next to `fm.exe`.
 
 ### 2. Start the game once
 
-1. Start Football Manager 27 from Steam as usual.
+1. Start Football Manager 27 from your launcher as usual.
 2. Wait. The first start with BepInEx takes several minutes: BepInEx downloads Unity's base libraries and generates
    the "interop" assemblies the plugin is built against. The game window can look stuck while it works.
 3. When the game's start screen appears, quit the game.
@@ -182,7 +187,7 @@ next to `fm.exe`.
 ### 3. Get the code
 
 ```powershell
-git clone https://github.com/FootballManagerMCP/FootballManagerMCP.git C:\Code\MCPFM
+git clone --branch maintained https://github.com/bacheric/FootballManagerMCP.git C:\Code\MCPFM
 cd C:\Code\MCPFM
 ```
 
@@ -212,7 +217,7 @@ The build copies the plugin to `BepInEx\plugins\MCPFM\FootballManager.Plugin.dll
 1. Start Football Manager 27 and load your career save.
 2. Open <http://localhost:5121/status> in a browser, or run `curl.exe http://localhost:5121/status`.
 
-**Check:** the page starts with `bridge: MCPFM Bridge 0.13.0`. `BepInEx\LogOutput.log` has a line
+**Check:** the page identifies itself as `MCPFM Bridge` and shows its version. `BepInEx\LogOutput.log` has a line
 `Listening on http://localhost:5121/`.
 
 ### 6. Start the API
@@ -285,15 +290,10 @@ call may run, allow at least three minutes.
 
 **Check:** your client lists the `football-manager` server with its tools (in Claude Code, run `/mcp`).
 
-### 8. Optional: install the tactical analysis skill
+### 8. Optional — install the skills
 
-For Claude Code, copy the skill into your personal skills folder:
-
-```powershell
-Copy-Item -Recurse C:\Code\MCPFM\skills\fm-tactical-analysis $HOME\.claude\skills\
-```
-
-**Check:** in a new Claude Code session, asking "review my tactics" makes Claude use the `fm-tactical-analysis` skill.
+Follow the [skill installation guide](skills/README.md) for Codex or Claude Code. The upstream
+[tactical analysis skill](skills/fm-tactical-analysis/SKILL.md) is also available.
 
 ### 9. First conversation
 
@@ -402,7 +402,7 @@ src/
     FootballManager.Api/             ASP.NET Core API (.NET 10)
   McpServer/                         MCP tools over the API (.NET 10)
 tests/FootballManager.Tests/         Tests of everything that runs without the game (xUnit)
-skills/                              Claude skills that use the tools
+skills/                              Codex and Claude Code skills that use the tools
 ```
 
 - **The plugin is a generic pipe.** It reads any property path the game's screens bind (`/get`), writes values
@@ -418,7 +418,7 @@ skills/                              Claude skills that use the tools
   substitutions, positions, team lookup) and the services against fake game clients: count guards, skips, partial
   runs, bench checks, and that writes reach the plugin as it requires. Nothing needs the game. CI
   (`.github/workflows/ci.yml`) builds and tests everything but the plugin, and builds the API's Docker image, on
-  every push to main and every pull request.
+  every push to `main` or `maintained` and every pull request.
 
 ## Roadmap
 
@@ -428,8 +428,8 @@ manage a club on its own while you watch. Next up: training, replying to message
 
 ## Contributing
 
-Issues and pull requests are welcome. Every change to `main` goes through a pull request: CI (the build and the
-tests) has to pass, and a maintainer reviews it.
+Open fork pull requests against `maintained`. CI must pass before merging. Changes intended for the original project
+can be submitted separately to [upstream](https://github.com/FootballManagerMCP/FootballManagerMCP).
 
 - Run `dotnet test tests/FootballManager.Tests` before opening one, and add tests for logic that runs without the game.
 - A change to the plugin, or to how a tool reaches the game, can only be checked in the game: say in the pull request
